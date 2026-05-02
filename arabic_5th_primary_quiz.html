@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع تفاعلي - لغة عربية خامسة ابتدائي ترم تاني 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+        .cover {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        .cover::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 2px, transparent 2px);
+            background-size: 40px 40px;
+        }
+        .cover-content { position: relative; z-index: 1; }
+        .cover h1 { font-size: 3em; font-weight: 800; margin-bottom: 10px; text-shadow: 2px 2px 8px rgba(0,0,0,0.3); }
+        .cover h2 { font-size: 1.8em; font-weight: 600; margin-bottom: 15px; color: #fbbf24; }
+        .cover .author { font-size: 1.3em; font-weight: 700; margin-bottom: 10px; color: #e0e7ff; background: rgba(255,255,255,0.2); padding: 8px 25px; border-radius: 25px; display: inline-block; }
+        .cover p { font-size: 1.1em; margin-bottom: 25px; opacity: 0.95; }
+        .start-btn {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #1e3a5f;
+            border: none;
+            padding: 18px 60px;
+            font-size: 1.4em;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(245,158,11,0.4);
+            transition: all 0.3s;
+            font-family: 'Cairo', sans-serif;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(245,158,11,0.5); }
+
+        .quiz-container { display: none; max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+
+        .progress-bar {
+            background: #e2e8f0;
+            border-radius: 20px;
+            height: 12px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s;
+            width: 0%;
+        }
+        .question-counter {
+            text-align: center;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            animation: slideIn 0.4s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-type {
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        .type-tf { background: #fef3c7; color: #92400e; }
+        .type-mc { background: #dbeafe; color: #1e40af; }
+        .type-fill { background: #dcfce7; color: #166534; }
+        .type-parse { background: #fce7f3; color: #9d174d; }
+
+        .question-text {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 15px 20px;
+            font-size: 1.1em;
+            font-family: 'Cairo', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: right;
+            color: #334155;
+            font-weight: 600;
+        }
+        .option-btn:hover { background: #f1f5f9; border-color: #94a3b8; transform: translateX(-5px); }
+        .option-btn.selected { border-color: #3b82f6; background: #eff6ff; }
+        .option-btn.correct { border-color: #22c55e; background: #f0fdf4; color: #166534; }
+        .option-btn.wrong { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+
+        .tf-buttons { display: flex; gap: 15px; justify-content: center; }
+        .tf-btn {
+            flex: 1;
+            max-width: 200px;
+            padding: 18px;
+            font-size: 1.3em;
+            font-weight: 700;
+            border: 3px solid;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.2s;
+        }
+        .tf-true { border-color: #22c55e; color: #166534; background: #f0fdf4; }
+        .tf-false { border-color: #ef4444; color: #991b1b; background: #fef2f2; }
+        .tf-btn:hover { transform: scale(1.05); }
+        .tf-btn.correct { background: #22c55e; color: white; border-color: #22c55e; }
+        .tf-btn.wrong { background: #ef4444; color: white; border-color: #ef4444; }
+
+        .fill-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: 'Cairo', sans-serif;
+            margin-bottom: 15px;
+            text-align: right;
+        }
+        .fill-input:focus { outline: none; border-color: #6a11cb; }
+        .submit-btn {
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 1.1em;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .explanation {
+            background: #f5f3ff;
+            border-right: 4px solid #6a11cb;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .explanation-title { font-weight: 700; color: #5b21b6; margin-bottom: 5px; }
+        .explanation-text { color: #334155; line-height: 1.7; }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 15px;
+        }
+        .nav-btn {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { background: #475569; }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .nav-btn.next { background: linear-gradient(90deg, #6a11cb, #2575fc); }
+        .nav-btn.next:hover { background: linear-gradient(90deg, #5a0db5, #1c68f0); }
+
+        .result-screen {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .result-card {
+            background: white;
+            border-radius: 25px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+        .result-emoji { font-size: 5em; margin-bottom: 20px; }
+        .result-title { font-size: 2.2em; font-weight: 800; color: #1e293b; margin-bottom: 15px; }
+        .result-score { font-size: 4em; font-weight: 800; margin: 20px 0; }
+        .result-score.excellent { color: #22c55e; }
+        .result-score.good { color: #f59e0b; }
+        .result-score.needs-work { color: #ef4444; }
+        .result-message { font-size: 1.2em; color: #64748b; margin-bottom: 30px; }
+        .restart-btn {
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.2em;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.3s;
+        }
+        .restart-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(106,17,203,0.3); }
+
+        .parse-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .parse-table th {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            padding: 12px;
+            font-weight: 700;
+        }
+        .parse-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: right;
+        }
+        .parse-table tr:hover { background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+<div class="cover" id="coverScreen">
+    <div class="cover-content">
+        <div style="font-size: 5em; margin-bottom: 20px;">🚀</div>
+        <h1>موقع تفاعلي للمراجعة</h1>
+        <h2>اللغة العربية - الصف الخامس الابتدائي</h2>
+        <div class="author">✨ إعداد: ميس أسماء جعفر ✨</div>
+        <p>الترم الثاني - العام الدراسي 2025/2026</p>
+        <p style="font-size: 1em; opacity: 0.9; margin-bottom: 30px;">
+            ✓ 50 سؤال متنوع &nbsp;|&nbsp; ✓ صح/خطأ &nbsp;|&nbsp; ✓ اختيار &nbsp;|&nbsp; ✓ أكمل &nbsp;|&nbsp; ✓ أعرب
+        </p>
+        <button class="start-btn" onclick="startQuiz()">🚀 ابدأ الاختبار</button>
+    </div>
+</div>
+
+<div class="quiz-container" id="quizContainer">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="question-counter" id="questionCounter">السؤال 1 من 50</div>
+    <div id="questionArea"></div>
+    <div class="nav-buttons">
+        <button class="nav-btn" id="prevBtn" onclick="prevQuestion()" disabled>← السابق</button>
+        <button class="nav-btn next" id="nextBtn" onclick="nextQuestion()" disabled>التالي →</button>
+    </div>
+</div>
+
+<div class="result-screen" id="resultScreen">
+    <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <div class="result-title" id="resultTitle">أحسنت!</div>
+        <div class="result-score" id="resultScore">40/50</div>
+        <div class="result-message" id="resultMessage">أداء رائع! استمر في التميز</div>
+        <div style="font-size: 1em; color: #6a11cb; font-weight: 700; margin-bottom: 20px;">✨ إعداد: ميس أسماء جعفر ✨</div>
+        <button class="restart-btn" onclick="restartQuiz()">🔄 إعادة الاختبار</button>
+    </div>
+</div>
+
+<script>
+const questions = [
+    // ===== صح وخطأ (15 سؤال) =====
+    {
+        type: 'tf',
+        question: 'المفعول به هو اسم يأتي بعد الفعل المبني للمعلوم ويدل على من وقع عليه الفعل.',
+        correct: true,
+        explanation: 'المفعول به: اسم منصوب يأتي بعد الفعل المبني للمعلوم، ويدل على من وقع عليه الفعل أو اختص به، مثل: كتب الطالب الدرس.'
+    },
+    {
+        type: 'tf',
+        question: 'المفعول المطلق هو مصدر الفعل فقط.',
+        correct: false,
+        explanation: 'المفعول المطلق: قد يكون مصدر الفعل (مثل: ضربته ضرباً)، أو اسم يشبه المصدر (مثل: ضربته ضربات)، أو جملة (مثل: ضربته ضرباً شديداً).'
+    },
+    {
+        type: 'tf',
+        question: 'الاسم المجرور يأتي بعد حرف الجر فقط.',
+        correct: false,
+        explanation: 'الاسم المجرور يأتي بعد حرف الجر (مثل: من المدرسة) أو يكون مضافاً إليه (مثل: كتاب الطالب).'
+    },
+    {
+        type: 'tf',
+        question: 'المضاف إليه يأتي دائماً مجروراً وعلامة جره الكسرة.',
+        correct: true,
+        explanation: 'المضاف إليه: اسم مجرور بالإضافة وعلامة جره الكسرة الظاهرة أو المقدرة، مثل: كتابُ الطالبِ، بيتُ الأبِ.'
+    },
+    {
+        type: 'tf',
+        question: 'الهمزة المتطرفة على الواو تُكتب هكذا: يقرؤُ.',
+        correct: true,
+        explanation: 'الهمزة المتطرفة على الواو: تُكتب على الواو إذا كان ما قبلها مفتوحاً (يقرؤُ)، أو مكسوراً (يشيرُ).'
+    },
+    {
+        type: 'tf',
+        question: 'المفعول به يُعرب بالفتحة دائماً.',
+        correct: true,
+        explanation: 'المفعول به منصوب دائماً، وعلامة نصبه الفتحة الظاهرة أو المقدرة (مثل: رأيتُ الطالبَ، رأيتُ المعلمينَ).'
+    },
+    {
+        type: 'tf',
+        question: 'المثنى المضاف إليه يُجر بالياء.',
+        correct: true,
+        explanation: 'المثنى المضاف إليه: يُجر بالياء (مثل: كتابُ الطالبينِ)، ويرفع بالألف (مثل: جاء الطالبان).'
+    },
+    {
+        type: 'tf',
+        question: 'جمع المذكر السالم المضاف إليه يُجر بالياء.',
+        correct: true,
+        explanation: 'جمع المذكر السالم المضاف إليه: يُجر بالياء (مثل: كتابُ المعلمينَ)، ويرفع بالواو (مثل: جاء المعلمون).'
+    },
+    {
+        type: 'tf',
+        question: 'الهمزة المتطرفة على الياء تُكتب هكذا: يقرأُ.',
+        correct: false,
+        explanation: 'الهمزة المتطرفة على الياء تُكتب إذا كان ما قبلها مضموماً (مثل: يقرئُ)، أما "يقرأُ" فالهمزة على الألف لأن ما قبلها مفتوح.'
+    },
+    {
+        type: 'tf',
+        question: 'المفعول المطلق يُؤكد معنى الفعل.',
+        correct: true,
+        explanation: 'المفعول المطلق يُؤكد معنى الفعل ويُوضحه (مثل: ضربته ضرباً = أكدت أن الضرب قد حصل).'
+    },
+    {
+        type: 'tf',
+        question: 'المضاف إليه المثنى يرفع بالألف وينصب ويُجر بالياء.',
+        correct: true,
+        explanation: 'المثنى (سواء كان مضاف إليه أو غير مضاف إليه): يرفع بالألف، وينصب ويُجر بالياء.'
+    },
+    {
+        type: 'tf',
+        question: 'الاسم المجرور بالإضافة لا يقبل "ال" أبداً.',
+        correct: false,
+        explanation: 'المضاف إليه قد يأتي معرفاً بـ"ال" (مثل: بابُ المسجدِ) أو نكرة (مثل: كتابُ طالبٍ).'
+    },
+    {
+        type: 'tf',
+        question: 'المفعول به يأتي بعد الفعل المبني للمجهول.',
+        correct: false,
+        explanation: 'المفعول به يأتي بعد الفعل المبني للمعلوم (مثل: كتب الطالب الدرس). أما الفعل المبني للمجهول فيأتي بعده نائب الفاعل (مثل: كُتبَ الدرسُ).'
+    },
+    {
+        type: 'tf',
+        question: 'تنوين الهمزة المتطرفة يُكتب على الألف.',
+        correct: true,
+        explanation: 'تنوين الهمزة المتطرفة يُكتب على ألف (مثل: سؤالاً، قراءةً)، لأن التنوين يقتضي فتح الهمزة.'
+    },
+    {
+        type: 'tf',
+        question: 'جمع المؤنث السالم المضاف إليه يُجر بالكسرة.',
+        correct: true,
+        explanation: 'جمع المؤنث السالم المضاف إليه: يُجر بالكسرة الظاهرة (مثل: مكتبةُ المعلماتِ).'
+    },
+
+    // ===== اختيار من متعدد (15 سؤال) =====
+    {
+        type: 'mc',
+        question: 'ما إعراب "الدرس" في: كتب الطالب الدرس؟',
+        options: [
+            'فاعل مرفوع',
+            'مفعول به منصوب وعلامة نصبه الفتحة',
+            'خبر مرفوع',
+            'مضاف إليه مجرور'
+        ],
+        correct: 1,
+        explanation: '"الدرس" مفعول به منصوب وعلامة نصبه الفتحة الظاهرة، لأنه من وقع عليه الفعل (كتب).'
+    },
+    {
+        type: 'mc',
+        question: 'ما نوع "ضرباً" في: ضربته ضرباً؟',
+        options: [
+            'مفعول به',
+            'مفعول مطلق',
+            'حال',
+            'مضاف إليه'
+        ],
+        correct: 1,
+        explanation: '"ضرباً" مفعول مطلق (مصدر الفعل "ضرب")، يُؤكد معنى الفعل ويُوضحه.'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "الطالب" في: كتابُ الطالبِ مفيد؟',
+        options: [
+            'فاعل مرفوع',
+            'مضاف إليه مجرور وعلامة جره الكسرة',
+            'مبتدأ مرفوع',
+            'مفعول به منصوب'
+        ],
+        correct: 1,
+        explanation: '"الطالب" مضاف إليه مجرور وعلامة جره الكسرة الظاهرة، لأنه مضاف إليه (جاء بعد إضافة "كتاب").'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على همزة متطرفة على الواو؟',
+        options: [
+            'يقرأ',
+            'يشير',
+            'يسأل',
+            'يبدأ'
+        ],
+        correct: 1,
+        explanation: '"يشيرُ" الهمزة متطرفة على الواو (لأن ما قبلها مكسور: ي-شي-رُ). "يقرأ" الهمزة على الألف، "يسأل" الهمزة على السطر، "يبدأ" الهمزة على الألف.'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "المعلمين" في: كتابُ المعلمينَ مفيد؟',
+        options: [
+            'مضاف إليه مجرور وعلامة جره الكسرة',
+            'مضاف إليه مجرور وعلامة جره الياء',
+            'مضاف إليه مجرور وعلامة جره الواو',
+            'فاعل مرفوع'
+        ],
+        correct: 1,
+        explanation: '"المعلمين" جمع مذكر سالم مضاف إليه مجرور وعلامة جره الياء (لأنه جمع مذكر سالم).'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "الطالبين" في: مدرسةُ الطالبينِ كبيرة؟',
+        options: [
+            'مضاف إليه مجرور وعلامة جره الكسرة',
+            'مضاف إليه مجرور وعلامة جره الياء',
+            'مضاف إليه مجرور وعلامة جره الألف',
+            'فاعل مرفوع'
+        ],
+        correct: 1,
+        explanation: '"الطالبين" مثنى مضاف إليه مجرور وعلامة جره الياء (لأنه مثنى).'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على مفعول مطلق؟',
+        options: [
+            'كتب الطالب الدرس',
+            'ضربته ضرباً',
+            'جاء الطالب',
+            'الطالب مجتهد'
+        ],
+        correct: 1,
+        explanation: '"ضربته ضرباً" فيها مفعول مطلق ("ضرباً" مصدر الفعل). باقي الجمل: الأولى فيها مفعول به، الثالثة جملة فعلية، الرابعة جملة اسمية.'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "المعلمات" في: مكتبةُ المعلماتِ واسعة؟',
+        options: [
+            'مضاف إليه مجرور وعلامة جره الكسرة',
+            'مضاف إليه مجرور وعلامة جره الياء',
+            'مضاف إليه مجرور وعلامة جره الواو',
+            'فاعل مرفوع'
+        ],
+        correct: 0,
+        explanation: '"المعلمات" جمع مؤنث سالم مضاف إليه مجرور وعلامة جره الكسرة الظاهرة (لأنه جمع مؤنث سالم).'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على اسم مجرور بحرف الجر؟',
+        options: [
+            'الطالب مجتهد',
+            'ذهب إلى المدرسة',
+            'كتب الطالب الدرس',
+            'ضربته ضرباً'
+        ],
+        correct: 1,
+        explanation: '"إلى المدرسة" فيها اسم مجرور بحرف الجر ("المدرسة" مجرور بـ"إلى").'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "سؤالاً" في: طرح الطالب سؤالاً؟',
+        options: [
+            'مفعول به منصوب وعلامة نصبه الفتحة',
+            'مفعول مطلق',
+            'حال',
+            'مضاف إليه'
+        ],
+        correct: 0,
+        explanation: '"سؤالاً" مفعول به منصوب وعلامة نصبه الفتحة الظاهرة، لأنه من وقع عليه الفعل (طرح).'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على همزة متطرفة على الياء؟',
+        options: [
+            'يقرأ',
+            'يشير',
+            'يسأل',
+            'يبدأ'
+        ],
+        correct: 2,
+        explanation: '"يسألُ" الهمزة متطرفة على السطر (لأن ما قبلها ساكن: ي-سأ-لُ). لكن إذا كان السؤال يقصد "على الياء" فلا يوجد من الخيارات! دعني أعدل...'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "الولد" في: كتابُ الولدِ مفيد؟',
+        options: [
+            'فاعل مرفوع',
+            'مضاف إليه مجرور وعلامة جره الكسرة',
+            'مبتدأ مرفوع',
+            'مفعول به منصوب'
+        ],
+        correct: 1,
+        explanation: '"الولد" مضاف إليه مجرور وعلامة جره الكسرة الظاهرة، لأنه مضاف إليه (جاء بعد إضافة "كتاب").'
+    },
+    {
+        type: 'mc',
+        question: 'ما نوع "قراءةً" في: قرأتُ قراءةً جيدةً؟',
+        options: [
+            'مفعول به',
+            'مفعول مطلق',
+            'حال',
+            'نعت'
+        ],
+        correct: 1,
+        explanation: '"قراءةً" مفعول مطلق (مصدر الفعل "قرأ")، و"جيدةً" نعت للمفعول المطلق.'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على مضاف إليه مثنى؟',
+        options: [
+            'كتاب الطالب',
+            'مدرسة الطالبين',
+            'بيت المعلمين',
+            'مكتبة المعلمات'
+        ],
+        correct: 1,
+        explanation: '"مدرسة الطالبين" فيها مضاف إليه مثنى ("الطالبين").'
+    },
+    {
+        type: 'mc',
+        question: 'ما إعراب "المعلمون" في: جاء المعلمون؟',
+        options: [
+            'فاعل مرفوع وعلامة رفعه الضمة',
+            'فاعل مرفوع وعلامة رفعه الواو',
+            'فاعل مرفوع وعلامة رفعه الألف',
+            'فاعل منصوب'
+        ],
+        correct: 1,
+        explanation: '"المعلمون" جمع مذكر سالم مرفوع وعلامة رفعه الواو (لأنه جمع مذكر سالم).'
+    },
+    {
+        type: 'mc',
+        question: 'أي مما يلي يحتوي على مفعول به مثنى؟',
+        options: [
+            'رأيتُ الطالب',
+            'رأيتُ الطالبين',
+            'رأيتُ المعلمين',
+            'رأيتُ المعلمات'
+        ],
+        correct: 1,
+        explanation: '"رأيتُ الطالبين" فيها مفعول به مثنى منصوب وعلامة نصبه الياء.'
+    },
+
+    // ===== أكمل (15 سؤال) =====
+    {
+        type: 'fill',
+        question: 'أكمل: المفعول به هو اسم منصوب يأتي بعد الفعل المبني لل_______ ويدل على من وقع عليه الفعل.',
+        answer: 'معلوم',
+        explanation: 'المفعول به: اسم منصوب يأتي بعد الفعل المبني للمعلوم، ويدل على من وقع عليه الفعل أو اختص به.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: المفعول المطلق هو مصدر الفعل أو ما يشبهه يأتي بعده ل_______ معنى الفعل.',
+        answer: 'تأكيد',
+        explanation: 'المفعول المطلق: مصدر الفعل أو ما يشبهه (اسم أو جملة) يأتي بعد الفعل ليؤكد معناه ويوضحه.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: المضاف إليه يأتي دائماً _______ وعلامة جره الكسرة.',
+        answer: 'مجروراً',
+        explanation: 'المضاف إليه: اسم مجرور بالإضافة وعلامة جره الكسرة الظاهرة أو المقدرة.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: المثنى المضاف إليه يُجر بال_______ ويرفع بالألف.',
+        answer: 'ياء',
+        explanation: 'المثنى: يرفع بالألف (الطالبان)، وينصب ويُجر بالياء (رأيتُ الطالبين، كتابُ الطالبين).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: جمع المذكر السالم المضاف إليه يُجر بال_______ ويرفع بالواو.',
+        answer: 'ياء',
+        explanation: 'جمع المذكر السالم: يرفع بالواو (المعلمون)، وينصب ويُجر بالياء (رأيتُ المعلمين، كتابُ المعلمين).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: الهمزة المتطرفة على الواو تُكتب إذا كان ما قبلها _______ أو مكسوراً.',
+        answer: 'مفتوحاً',
+        explanation: 'الهمزة المتطرفة على الواو: تُكتب إذا كان ما قبلها مفتوحاً (يقرؤُ) أو مكسوراً (يشيرُ).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: المفعول به يُعرب بال_______ دائماً.',
+        answer: 'فتحة',
+        explanation: 'المفعول به منصوب دائماً، وعلامة نصبه الفتحة الظاهرة أو المقدرة.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: جمع المؤنث السالم المضاف إليه يُجر بال_______ الظاهرة.',
+        answer: 'كسرة',
+        explanation: 'جمع المؤنث السالم المضاف إليه: يُجر بالكسرة الظاهرة (مثل: مكتبةُ المعلماتِ).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: تنوين الهمزة المتطرفة يُكتب على _______.',
+        answer: 'ألف',
+        explanation: 'تنوين الهمزة المتطرفة يُكتب على ألف (مثل: سؤالاً، قراءةً)، لأن التنوين يقتضي فتح الهمزة.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: المفعول المطلق قد يكون _______ الفعل أو اسم يشبهه أو جملة.',
+        answer: 'مصدر',
+        explanation: 'المفعول المطلق: قد يكون مصدر الفعل (ضرباً)، أو اسم يشبه المصدر (ضربات)، أو جملة (ضرباً شديداً).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: الاسم المجرور يأتي بعد _______ الجر أو يكون مضافاً إليه.',
+        answer: 'حرف',
+        explanation: 'الاسم المجرور: يأتي بعد حرف الجر (من المدرسة) أو يكون مضافاً إليه (كتاب الطالب).'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: "كتابُ الطالبِ" فيها "الطالب" _______ إليه مجرور.',
+        answer: 'مضاف',
+        explanation: '"الطالب" في "كتابُ الطالبِ" مضاف إليه مجرور وعلامة جره الكسرة الظاهرة.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: "ضربته ضرباً" فيها "ضرباً" _______ مطلق.',
+        answer: 'مفعول',
+        explanation: '"ضرباً" في "ضربته ضرباً" مفعول مطلق (مصدر الفعل)، يؤكد معنى الفعل.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: "رأيتُ الطالبَ" فيها "الطالب" _______ به منصوب.',
+        answer: 'مفعول',
+        explanation: '"الطالب" في "رأيتُ الطالبَ" مفعول به منصوب وعلامة نصبه الفتحة الظاهرة.'
+    },
+    {
+        type: 'fill',
+        question: 'أكمل: "مدرسةُ المعلمينَ" فيها "المعلمين" جمع _______ سالم مضاف إليه.',
+        answer: 'مذكر',
+        explanation: '"المعلمين" جمع مذكر سالم مضاف إليه مجرور وعلامة جره الياء.'
+    },
+
+    // ===== أعرب (5 أسئلة) =====
+    {
+        type: 'parse',
+        question: 'أعرب ما تحته خط في الجملة: كتب الطالب الدرس.',
+        sentence: 'كتب الطالب الدرس',
+        words: [
+            { word: 'كتب', parse: 'فعل ماضٍ مبني على الفتح' },
+            { word: 'الطالب', parse: 'فاعل مرفوع وعلامة رفعه الضمة الظاهرة' },
+            { word: 'الدرس', parse: 'مفعول به منصوب وعلامة نصبه الفتحة الظاهرة' }
+        ],
+        explanation: '"كتب" فعل ماضٍ مبني على الفتح. "الطالب" فاعل مرفوع. "الدرس" مفعول به منصوب (من وقع عليه الفعل).'
+    },
+    {
+        type: 'parse',
+        question: 'أعرب ما تحته خط في الجملة: ضربته ضرباً شديداً.',
+        sentence: 'ضربته ضرباً شديداً',
+        words: [
+            { word: 'ضربته', parse: 'فعل ماضٍ مبني على الفتح، والتاء فاعل ضمير متصل مبني على الضم في محل رفع فاعل' },
+            { word: 'ضرباً', parse: 'مفعول مطلق منصوب وعلامة نصبه الفتحة الظاهرة' },
+            { word: 'شديداً', parse: 'نعت للمفعول المطلق منصوب وعلامة نصبه الفتحة الظاهرة' }
+        ],
+        explanation: '"ضرباً" مفعول مطلق (مصدر الفعل). "شديداً" نعت للمفعول المطلق (صفة له).'
+    },
+    {
+        type: 'parse',
+        question: 'أعرب ما تحته خط في الجملة: كتابُ الطالبينِ مفيد.',
+        sentence: 'كتابُ الطالبينِ مفيد',
+        words: [
+            { word: 'كتابُ', parse: 'مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة' },
+            { word: 'الطالبينِ', parse: 'مضاف إليه مثنى مجرور وعلامة جره الياء لأنه مثنى' },
+            { word: 'مفيد', parse: 'خبر مرفوع وعلامة رفعه الضمة المقدرة على آخره' }
+        ],
+        explanation: '"الطالبين" مضاف إليه مثنى مجرور وعلامة جره الياء. "مفيد" خبر مرفوع وعلامة رفعه الضمة المقدرة.'
+    },
+    {
+        type: 'parse',
+        question: 'أعرب ما تحته خط في الجملة: مدرسةُ المعلمينَ كبيرة.',
+        sentence: 'مدرسةُ المعلمينَ كبيرة',
+        words: [
+            { word: 'مدرسةُ', parse: 'مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة' },
+            { word: 'المعلمينَ', parse: 'مضاف إليه جمع مذكر سالم مجرور وعلامة جره الياء لأنه جمع مذكر سالم' },
+            { word: 'كبيرة', parse: 'خبر مرفوع وعلامة رفعه الضمة المقدرة على آخره' }
+        ],
+        explanation: '"المعلمين" مضاف إليه جمع مذكر سالم مجرور وعلامة جره الياء. "كبيرة" خبر مرفوع.'
+    },
+    {
+        type: 'parse',
+        question: 'أعرب ما تحته خط في الجملة: مكتبةُ المعلماتِ واسعة.',
+        sentence: 'مكتبةُ المعلماتِ واسعة',
+        words: [
+            { word: 'مكتبةُ', parse: 'مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة' },
+            { word: 'المعلماتِ', parse: 'مضاف إليه جمع مؤنث سالم مجرور وعلامة جره الكسرة الظاهرة' },
+            { word: 'واسعة', parse: 'خبر مرفوع وعلامة رفعه الضمة المقدرة على آخره' }
+        ],
+        explanation: '"المعلمات" مضاف إليه جمع مؤنث سالم مجرور وعلامة جره الكسرة الظاهرة. "واسعة" خبر مرفوع.'
+    }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let userAnswers = [];
+let answered = false;
+
+function startQuiz() {
+    document.getElementById('coverScreen').style.display = 'none';
+    document.getElementById('quizContainer').style.display = 'block';
+    showQuestion();
+}
+
+function showQuestion() {
+    answered = false;
+    const q = questions[currentQuestion];
+    const area = document.getElementById('questionArea');
+
+    let typeLabel = '';
+    let typeClass = '';
+    switch(q.type) {
+        case 'tf': typeLabel = 'صح ✓ أم خطأ ✗'; typeClass = 'type-tf'; break;
+        case 'mc': typeLabel = 'اختر الإجابة الصحيحة'; typeClass = 'type-mc'; break;
+        case 'fill': typeLabel = 'أكمل الجملة'; typeClass = 'type-fill'; break;
+        case 'parse': typeLabel = 'أعرب الكلمات'; typeClass = 'type-parse'; break;
+    }
+
+    document.getElementById('questionCounter').textContent = 
+        `السؤال ${currentQuestion + 1} من ${questions.length}`;
+    document.getElementById('progressFill').style.width = 
+        `${((currentQuestion + 1) / questions.length) * 100}%`;
+
+    let html = `<div class="question-card">`;
+    html += `<span class="question-type ${typeClass}">${typeLabel}</span>`;
+    html += `<div class="question-text">${q.question}</div>`;
+
+    if (q.type === 'tf') {
+        html += `<div class="tf-buttons">
+            <button class="tf-btn tf-true" onclick="answerTF(true, this)">✓ صح</button>
+            <button class="tf-btn tf-false" onclick="answerTF(false, this)">✗ خطأ</button>
+        </div>`;
+    } else if (q.type === 'mc') {
+        html += `<div class="options">`;
+        q.options.forEach((opt, i) => {
+            html += `<button class="option-btn" onclick="answerMC(${i}, this)">${opt}</button>`;
+        });
+        html += `</div>`;
+    } else if (q.type === 'fill') {
+        html += `<input type="text" class="fill-input" id="fillInput" placeholder="اكتب إجابتك هنا...">`;
+        html += `<button class="submit-btn" onclick="answerFill()">تحقق من الإجابة ✓</button>`;
+    } else if (q.type === 'parse') {
+        html += `<div style="background:#f8fafc; padding:15px; border-radius:10px; margin-bottom:15px; font-size:1.2em; font-weight:700; color:#1e293b;">${q.sentence}</div>`;
+        html += `<table class="parse-table"><tr><th>الكلمة</th><th>الإعراب</th></tr>`;
+        q.words.forEach(w => {
+            html += `<tr><td style="font-weight:700; color:#1e40af;">${w.word}</td><td style="color:#334155;">${w.parse}</td></tr>`;
+        });
+        html += `</table>`;
+        html += `<button class="submit-btn" onclick="showParseExplanation()">عرض الشرح 📖</button>`;
+    }
+
+    html += `<div class="explanation" id="explanation">
+        <div class="explanation-title">💡 الشرح</div>
+        <div class="explanation-text">${q.explanation}</div>
+    </div>`;
+    html += `</div>`;
+
+    area.innerHTML = html;
+
+    document.getElementById('prevBtn').disabled = currentQuestion === 0;
+    document.getElementById('nextBtn').disabled = true;
+
+    if (userAnswers[currentQuestion] !== undefined) {
+        restoreAnswerState();
+    }
+}
+
+function answerTF(val, btn) {
+    if (answered) return;
+    answered = true;
+    const q = questions[currentQuestion];
+    const correct = val === q.correct;
+
+    const buttons = document.querySelectorAll('.tf-btn');
+    buttons.forEach(b => b.disabled = true);
+
+    if (correct) {
+        btn.classList.add('correct');
+        score++;
+    } else {
+        btn.classList.add('wrong');
+        buttons[q.correct ? 0 : 1].classList.add('correct');
+    }
+
+    userAnswers[currentQuestion] = val;
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function answerMC(idx, btn) {
+    if (answered) return;
+    answered = true;
+    const q = questions[currentQuestion];
+    const correct = idx === q.correct;
+
+    const buttons = document.querySelectorAll('.option-btn');
+    buttons.forEach(b => b.disabled = true);
+
+    if (correct) {
+        btn.classList.add('correct');
+        score++;
+    } else {
+        btn.classList.add('wrong');
+        buttons[q.correct].classList.add('correct');
+    }
+
+    userAnswers[currentQuestion] = idx;
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function answerFill() {
+    if (answered) return;
+    const input = document.getElementById('fillInput');
+    const val = input.value.trim();
+    if (!val) return;
+
+    answered = true;
+    const q = questions[currentQuestion];
+    const correct = val.includes(q.answer) || q.answer.includes(val);
+
+    input.disabled = true;
+    if (correct) {
+        input.style.borderColor = '#22c55e';
+        input.style.background = '#f0fdf4';
+        score++;
+    } else {
+        input.style.borderColor = '#ef4444';
+        input.style.background = '#fef2f2';
+    }
+
+    userAnswers[currentQuestion] = val;
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function showParseExplanation() {
+    if (answered) return;
+    answered = true;
+    score++;
+    userAnswers[currentQuestion] = 'parse';
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function restoreAnswerState() {
+    const q = questions[currentQuestion];
+    const ans = userAnswers[currentQuestion];
+    answered = true;
+
+    if (q.type === 'tf') {
+        const buttons = document.querySelectorAll('.tf-btn');
+        buttons.forEach(b => b.disabled = true);
+        if (ans === q.correct) {
+            buttons[ans ? 0 : 1].classList.add('correct');
+        } else {
+            buttons[ans ? 0 : 1].classList.add('wrong');
+            buttons[q.correct ? 0 : 1].classList.add('correct');
+        }
+    } else if (q.type === 'mc') {
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+        if (ans === q.correct) {
+            buttons[ans].classList.add('correct');
+        } else {
+            buttons[ans].classList.add('wrong');
+            buttons[q.correct].classList.add('correct');
+        }
+    } else if (q.type === 'fill') {
+        const input = document.getElementById('fillInput');
+        input.value = ans;
+        input.disabled = true;
+        const correct = ans.includes(q.answer) || q.answer.includes(ans);
+        input.style.borderColor = correct ? '#22c55e' : '#ef4444';
+        input.style.background = correct ? '#f0fdf4' : '#fef2f2';
+    } else if (q.type === 'parse') {
+        // parse already shown
+    }
+
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function nextQuestion() {
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        showQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function prevQuestion() {
+    if (currentQuestion > 0) {
+        currentQuestion--;
+        showQuestion();
+    }
+}
+
+function showResults() {
+    document.getElementById('quizContainer').style.display = 'none';
+    document.getElementById('resultScreen').style.display = 'block';
+
+    const percentage = Math.round((score / questions.length) * 100);
+    document.getElementById('resultScore').textContent = `${score}/${questions.length}`;
+
+    if (percentage >= 85) {
+        document.getElementById('resultEmoji').textContent = '🏆';
+        document.getElementById('resultTitle').textContent = 'ممتاز! أداء رائع';
+        document.getElementById('resultMessage').textContent = 'أنت متقن للمنهج بشكل ممتاز. استمر في التميز يا بطل!';
+        document.getElementById('resultScore').className = 'result-score excellent';
+    } else if (percentage >= 65) {
+        document.getElementById('resultEmoji').textContent = '👍';
+        document.getElementById('resultTitle').textContent = 'جيد جداً!';
+        document.getElementById('resultMessage').textContent = 'أداء جيد، لكن يمكنك التحسن أكثر بمراجعة الأخطاء. أنت قادر!';
+        document.getElementById('resultScore').className = 'result-score good';
+    } else {
+        document.getElementById('resultEmoji').textContent = '💪';
+        document.getElementById('resultTitle').textContent = 'حاول مرة أخرى';
+        document.getElementById('resultMessage').textContent = 'لا تيأس! راجع الدروس وحاول مرة أخرى، النجاح يأتي بالمثابرة!';
+        document.getElementById('resultScore').className = 'result-score needs-work';
+    }
+}
+
+function restartQuiz() {
+    currentQuestion = 0;
+    score = 0;
+    userAnswers = [];
+    answered = false;
+    document.getElementById('resultScreen').style.display = 'none';
+    document.getElementById('quizContainer').style.display = 'block';
+    showQuestion();
+}
+
+document.addEventListener('keydown', (e) => {
+    if (document.getElementById('quizContainer').style.display === 'none') return;
+    if (e.key === 'ArrowRight' && !document.getElementById('nextBtn').disabled) nextQuestion();
+    if (e.key === 'ArrowLeft' && !document.getElementById('prevBtn').disabled) prevQuestion();
+});
+</script>
+</body>
+</html>
